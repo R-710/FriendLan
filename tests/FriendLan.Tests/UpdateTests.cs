@@ -29,6 +29,11 @@ internal static class UpdateTests
             Reject(() => Updates.SafePath(folder, "../outside.exe"), "zip path traversal is rejected");
             Reject(() => Updates.SafePath(folder, "app/file.dll:payload"), "alternate data streams are rejected");
             string hash = new string('a',64);
+            string Feed(string owner=Updates.Repository, string checksum="") => JsonSerializer.Serialize(new UpdateFeed(owner,"0.6.1","v0.6.1",Updates.ArchiveName,123,checksum=="" ? hash : checksum));
+            Check(Updates.ParseFeed(Feed(),new Version(0,5))?.Version == new Version(0,6,1,0) && Updates.ParseFeed(Feed(),new Version(0,6,1))==null,
+                "direct release feed supports updates without GitHub API and avoids reinstalling current version");
+            Reject(() => Updates.ParseFeed(Feed("other/repo"),new Version(0,5)), "release feed must identify the configured repository");
+            Reject(() => Updates.ParseFeed(Feed(checksum:"invalid"),new Version(0,5)), "release feed requires a valid SHA-256 checksum");
             Check(Updates.ReadChecksum(hash + "  FriendLan-Windows-x64.zip\n") == hash, "release archive checksum is parsed");
             Reject(() => Updates.ReadChecksum(hash + "  FriendLan-Windows-x64.zip\n" + hash + "  FriendLan-Windows-x64.zip\n"), "ambiguous checksums are rejected");
 

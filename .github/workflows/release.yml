@@ -38,4 +38,4 @@ jobs:
             if (!($existing | ConvertFrom-Json).isDraft) { Write-Host 'Release already published'; exit 0 }
             throw 'A draft release already exists; complete or remove it before publishing again'
           }
-          gh release create $env:GITHUB_REF_NAME artifacts/FriendLan-Windows-x64.zip artifacts/SHA256SUMS.txt --verify-tag --title "FriendLan $env:GITHUB_REF_NAME" --generate-notes
+          gh release create $env:GITHUB_REF_NAME artifacts/FriendLan-Windows-x64.zip artifacts/SHA256SUMS.txt artifacts/update.json --verify-tag --title "FriendLan $env:GITHUB_REF_NAME" --generate-notes

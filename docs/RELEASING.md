@@ -2,7 +2,7 @@
 
 Публичный репозиторий: https://github.com/R-710/FriendLan
 
-Клиент проверяет только опубликованный стабильный GitHub Release с именами файлов `FriendLan-Windows-x64.zip` и `SHA256SUMS.txt`. Новый commit в main не обновляет клиентов автоматически.
+Клиент проверяет только опубликованный стабильный GitHub Release с файлами `FriendLan-Windows-x64.zip`, `SHA256SUMS.txt` и `update.json`. Новый commit в main не обновляет клиентов автоматически.
 
 1. Измените `<Version>` в `src/FriendLan/FriendLan.csproj` и версию `assemblyIdentity` в `app.manifest`. Обновите документацию.
 2. Выполните `./scripts/Test.ps1`, затем создайте commit и отправьте его в main.
@@ -17,7 +17,7 @@
 ./scripts/Package-Release.ps1 -AppDirectory C:\Build\FriendLan\app -OutputDirectory C:\Build\FriendLan\release
 ```
 
-`Build.ps1` требует .NET SDK 10 и восстанавливает зафиксированные NuGet-зависимости. `Package-Release.ps1` создаёт `update-manifest.json` с версией, путём, размером и SHA-256 каждого файла, затем ZIP с корневой папкой `app` и файл контрольной суммы ZIP. Публикуйте оба файла из каталога release. GitHub автоматически предоставляет архив исходников соответствующего тега.
+`Build.ps1` требует .NET SDK 10 и восстанавливает зафиксированные NuGet-зависимости. `Package-Release.ps1` создаёт `update-manifest.json` с версией, путём, размером и SHA-256 каждого файла, затем ZIP с корневой папкой `app`, файл контрольной суммы ZIP и `update.json` со сведениями о версии. Публикуйте все три файла из каталога release. Прямая ссылка `releases/latest/download/update.json` позволяет проверять обновления без лимита анонимных запросов REST API. GitHub автоматически предоставляет архив исходников соответствующего тега.
 
 Не упаковывайте папку, из которой уже запускался личный клиент: настройки, логи и `update-status.json` должны остаться локальными. Скрипт упаковки отклоняет такие файлы. Учётные данные публикации и токены не входят в клиент или репозиторий; workflow использует временный `github.token`.
 

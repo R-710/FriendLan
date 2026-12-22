@@ -10,6 +10,7 @@ public sealed record AvailableUpdate(Version Version, string Tag, Uri Archive, l
 public sealed record UpdateFile(string Path, string Sha256, long Length);
 public sealed record UpdateManifest(string Version, UpdateFile[] Files);
 public sealed record PreparedUpdate(string PlanFile, string HelperFile);
+public sealed record UpdateFeed(string Repository, string Version, string Tag, string Archive, long Size, string Sha256);
 
 public static class Updates
 {
@@ -56,12 +57,27 @@ public static class Updates
     public static async Task<AvailableUpdate?> CheckAsync(CancellationToken cancellation = default)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation); timeout.CancelAfter(TimeSpan.FromSeconds(25));
+        using var feed = await GetAsync(new Uri($"https://github.com/{Repository}/releases/latest/download/update.json"), timeout.Token);
+        if (feed.IsSuccessStatusCode) return ParseFeed(await ReadLimitedAsync(feed, 64_000, timeout.Token), CurrentVersion);
+        if (feed.StatusCode != HttpStatusCode.NotFound) feed.EnsureSuccessStatusCode();
         using var response = await GetAsync(new Uri($"https://api.github.com/repos/{Repository}/releases/latest"), timeout.Token);
         if (response.StatusCode == HttpStatusCode.NotFound) throw new IOException("Публичного релиза пока нет. Повторите проверку позже.");
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests) throw new IOException("GitHub ограничил частоту запросов. Повторите проверку позже.");
         response.EnsureSuccessStatusCode();
         string text = await ReadLimitedAsync(response, 1_000_000, timeout.Token);
         return ParseRelease(text, CurrentVersion);
+    }
+
+    public static AvailableUpdate? ParseFeed(string text, Version current)
+    {
+        var feed = JsonSerializer.Deserialize<UpdateFeed>(text, Json) ?? throw new IOException("Некорректные сведения об обновлении.");
+        var version = ParseVersion(feed.Version);
+        if (feed.Repository != Repository || feed.Archive != ArchiveName || ParseVersion(feed.Tag) != version ||
+            feed.Size is <= 0 or > MaxPackage || feed.Sha256 == null || !System.Text.RegularExpressions.Regex.IsMatch(feed.Sha256,"^[a-fA-F0-9]{64}$"))
+            throw new IOException("Сведения об обновлении не соответствуют FriendLan.");
+        if (version <= ParseVersion(current.ToString())) return null;
+        string prefix = $"https://github.com/{Repository}/releases/download/{Uri.EscapeDataString(feed.Tag)}/";
+        return new(version, feed.Tag, new Uri(prefix + ArchiveName), feed.Size, "sha256:" + feed.Sha256.ToLowerInvariant(), new Uri(prefix + "SHA256SUMS.txt"));
     }
 
     private static async Task<HttpResponseMessage> GetAsync(Uri uri, CancellationToken cancellation)

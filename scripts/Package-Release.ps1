@@ -26,5 +26,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, ('app/' + $relative), [IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $zip.Dispose() }
-"$((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant())  FriendLan-Windows-x64.zip" | Set-Content -LiteralPath (Join-Path $outputRoot 'SHA256SUMS.txt') -Encoding ascii
+$archiveHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+"$archiveHash  FriendLan-Windows-x64.zip" | Set-Content -LiteralPath (Join-Path $outputRoot 'SHA256SUMS.txt') -Encoding ascii
+@{ Repository='R-710/FriendLan'; Version=$version.ToString(); Tag=('v' + $version.ToString(3)); Archive='FriendLan-Windows-x64.zip'; Size=(Get-Item -LiteralPath $zipPath).Length; Sha256=$archiveHash } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $outputRoot 'update.json') -Encoding utf8
 Write-Host "Packaged FriendLan $version : $zipPath"
