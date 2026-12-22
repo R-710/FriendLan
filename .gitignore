@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+*.user
+**/client-settings.json
+**/client-settings.json.*.tmp
+app/
+app-*/
+artifacts/
+**/logs/
+**/*.log
+**/*.log.previous
+**/update-status.json
+LIVE-CHECK.md
+LIVE-TUNNEL-TEST.txt
+.vs/
